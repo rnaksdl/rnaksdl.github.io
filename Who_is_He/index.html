@@ -171,17 +171,56 @@ svg.i {
   border-radius: 50%;
 }
 .nav-icon svg { width: 24px; height: 24px; }
+
+/* Passage pill: two tappable sections, Book | Chapter:Verse. */
 #bref {
+  position: relative;
   min-width: 150px;
   height: 56px;
   border-radius: 100px;
-  flex-direction: column;
-  line-height: 20px;
   touch-action: none;
   transition: transform .32s cubic-bezier(.2, .9, .25, 1);
   will-change: transform;
 }
-#bd { font-size: 8px; line-height: 8px; letter-spacing: 3px; opacity: .65; }
+.seg {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 12px;
+  border-radius: 100px;
+  background: none;
+  font-size: 17px;
+  line-height: 1;
+  white-space: nowrap;
+}
+.seg:focus-visible { outline-offset: -4px; }
+#seg-ref { position: relative; }
+#seg-ref::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 28%;
+  bottom: 28%;
+  width: 1px;
+  background: currentColor;
+  opacity: .25;
+}
+#bl-colon { opacity: .55; margin: 0 1px; }
+#bl-colon[hidden], #bl-v[hidden] { display: none; }
+#bd {
+  position: absolute;
+  left: 50%;
+  bottom: 4px;
+  transform: translateX(-50%);
+  font-size: 8px;
+  line-height: 8px;
+  letter-spacing: 3px;
+  opacity: .65;
+  pointer-events: none;
+}
 #veil { position: fixed; inset: 0; z-index: 5; background: #0005; animation: fade .25s ease; }
 #veil[hidden] { display: none; }
 @keyframes fade { from { opacity: 0; } }
@@ -277,6 +316,19 @@ svg.i {
 .two { display: flex; gap: 12px; }
 .two > * { flex: 1; }
 .dim { font-size: 13px; line-height: 1.4; opacity: .68; }
+
+/* Search breadcrumb: Book > Chapter > Verse, each part is tappable. */
+#search-crumb { display: flex; flex-wrap: wrap; gap: 6px; }
+.crumb {
+  padding: 5px 12px;
+  border-radius: 14px;
+  background: none;
+  font-size: 13px;
+  line-height: 1.2;
+  opacity: .6;
+}
+.crumb.on { background: var(--pill); opacity: 1; }
+
 .row {
   display: flex;
   align-items: center;
@@ -293,6 +345,7 @@ svg.i {
 .row-main { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .row-ref { font-size: 13px; opacity: .65; }
 .row .bmi { margin-right: 8px; }
+#v-ref { line-height: 1.35; overflow-wrap: anywhere; }
 .highlight-button {
   width: 40px;
   height: 40px;
@@ -340,6 +393,26 @@ svg.i {
 #tstrip[hidden] { display: none; }
 #tx { width: 32px; height: 32px; padding: 0; border-radius: 50%; }
 #tin { position: fixed; left: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+
+/* Subtle toast, e.g. "Backup copied". */
+#toast {
+  position: fixed;
+  z-index: 8;
+  left: 50%;
+  top: calc(10px + env(safe-area-inset-top, 0px));
+  transform: translate(-50%, -6px);
+  padding: 5px 12px;
+  border-radius: 20px;
+  background: var(--card);
+  box-shadow: 0 0 0 1px var(--pill);
+  font-size: 12px;
+  line-height: 1.3;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .25s, transform .25s;
+}
+#toast.show { opacity: .92; transform: translate(-50%, 0); }
+.typing #toast { top: calc(54px + env(safe-area-inset-top, 0px)); }
 
 /* Typing: unfocused verses dark gray, upcoming words light gray, typed words full color. */
 .typing .v { opacity: .28; transition: opacity .2s; }
@@ -412,6 +485,7 @@ svg.i {
   #bar { grid-template-columns: 46px minmax(135px, 1fr) 46px; gap: 7px; }
   .nav-icon { width: 46px; height: 46px; }
   #bref { min-width: 135px; }
+  .seg { padding: 0 8px; }
   .sheet { padding: 14px; }
 }
 </style>
@@ -421,6 +495,7 @@ svg.i {
 
 <main id="reader"><div id="top-sentinel" class="reader-boundary" aria-hidden="true"></div><div id="sentinel" class="reader-boundary" aria-hidden="true"></div></main>
 <div id="status" hidden></div>
+<div id="toast" role="status" aria-live="polite"></div>
 
 <div id="tstrip" hidden>
   <span id="tstat">WPM 0 · Acc 100%</span>
@@ -435,10 +510,11 @@ svg.i {
       <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
     </svg>
   </button>
-  <button id="bref" type="button" aria-label="Search Bible. Swipe up for tabs">
-    <span id="bl">Gen 1</span>
+  <div id="bref" role="group" aria-label="Current passage. Swipe up for tabs, swipe sideways to change tab">
+    <button id="seg-book" class="seg" type="button" aria-label="Change book"><span id="bl-book">Gen</span></button>
+    <button id="seg-ref" class="seg" type="button" aria-label="Change chapter or verse"><span id="bl-ch">1</span><span id="bl-colon" hidden>:</span><span id="bl-v" hidden></span></button>
     <small id="bd"></small>
-  </button>
+  </div>
   <button id="notes-nav" class="nav-icon" type="button" aria-label="Notes" title="Notes">
     <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
       <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
@@ -482,7 +558,7 @@ svg.i {
         <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>
       </button>
     </form>
-    <div id="search-crumb" class="dim"></div>
+    <div id="search-crumb"></div>
     <div id="search-grid" class="grid"></div>
   </div>
 </section>
@@ -557,6 +633,10 @@ svg.i {
       <option value="light">Theme: Light</option>
       <option value="dark">Theme: Dark</option>
     </select>
+    <select id="autocopy" aria-label="Auto-copy backup">
+      <option value="on">Auto-copy backup: On</option>
+      <option value="off">Auto-copy backup: Off</option>
+    </select>
     <div class="two">
       <button id="font-down" class="font-control font-small" aria-label="Decrease Bible text size" title="Smaller text">A</button>
       <button id="font-up" class="font-control font-large" aria-label="Increase Bible text size" title="Larger text">A</button>
@@ -566,22 +646,31 @@ svg.i {
       <button id="export-data">Export</button>
       <button id="import-data">Import</button>
     </div>
-    <div id="backup-message" class="dim">The export includes your API key. Keep it private.</div>
+    <div id="backup-message" class="dim">Your data is saved on this device. With auto-copy on, a backup (without your API key) is copied to your clipboard whenever you make a change. Export includes your API key, so keep it private.</div>
   </div>
 </section>
 
 <script type="module">
 const $ = id => document.getElementById(id);
 
-/* Local browser storage */
+/* ------------------------------------------------------------------
+   Storage: IndexedDB on the user's device (with a localStorage mirror
+   as a safety net). Data survives refreshes and browser restarts.
+------------------------------------------------------------------ */
 const STORAGE_KEY = 'scripture-studio-user';
+const DB_NAME = 'who-is-he';
+const DB_VERSION = 1;
+const STORES = ['meta', 'marks', 'notes', 'results'];
+
 const defaults = () => ({
   app: 'scripture-studio',
-  version: 5,
+  version: 6,
+  savedAt: 0,
   apiKey: '',
   translation: '',
   theme: 'system',
   fontSize: 24,
+  autoCopy: true,
   tabs: [],
   active: 0,
   marks: {},
@@ -591,27 +680,180 @@ const defaults = () => ({
   nextNoteId: 1
 });
 
-let user;
-try {
-  user = { ...defaults(), ...JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') };
-} catch {
-  user = defaults();
+let db = null;
+
+function openDb() {
+  return new Promise((resolve, reject) => {
+    if (!('indexedDB' in window)) return reject(new Error('IndexedDB unavailable'));
+    const request = indexedDB.open(DB_NAME, DB_VERSION);
+    request.onupgradeneeded = () => {
+      const upgrade = request.result;
+      upgrade.createObjectStore('meta');
+      upgrade.createObjectStore('marks', { keyPath: 'id' });
+      upgrade.createObjectStore('notes', { keyPath: 'id' });
+      upgrade.createObjectStore('results', { autoIncrement: true });
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+    request.onblocked = () => reject(new Error('IndexedDB blocked'));
+  });
 }
+
+const requestResult = request => new Promise((resolve, reject) => {
+  request.onsuccess = () => resolve(request.result);
+  request.onerror = () => reject(request.error);
+});
+
+async function dbLoad(database) {
+  const tx = database.transaction(STORES, 'readonly');
+  const [meta, markRows, notes, results] = await Promise.all([
+    requestResult(tx.objectStore('meta').get('user')),
+    requestResult(tx.objectStore('marks').getAll()),
+    requestResult(tx.objectStore('notes').getAll()),
+    requestResult(tx.objectStore('results').getAll())
+  ]);
+  if (!meta) return null;
+  const marks = {};
+  markRows.forEach(({ id, ...rest }) => { marks[id] = rest; });
+  return { ...meta, marks, notes, results };
+}
+
+function dbSave(database, data) {
+  return new Promise((resolve, reject) => {
+    const tx = database.transaction(STORES, 'readwrite');
+    const { marks, notes, results, ...meta } = data;
+
+    tx.objectStore('meta').put(meta, 'user');
+
+    const markStore = tx.objectStore('marks');
+    markStore.clear();
+    Object.entries(marks).forEach(([id, mark]) => markStore.put({ id, ...mark }));
+
+    const noteStore = tx.objectStore('notes');
+    noteStore.clear();
+    notes.forEach(note => { if (note.id != null) noteStore.put(note); });
+
+    const resultStore = tx.objectStore('results');
+    resultStore.clear();
+    results.forEach(result => resultStore.put(result));
+
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error || new Error('Save was aborted'));
+  });
+}
+
+function readLocalCopy() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+async function initUser() {
+  let fromDb = null;
+  const fromLocal = readLocalCopy();
+
+  try {
+    db = await openDb();
+    fromDb = await dbLoad(db);
+  } catch {
+    db = null;
+  }
+
+  // Use whichever copy is newer. Old localStorage-only data is migrated into the database.
+  let picked = fromDb;
+  if (fromLocal && (!fromDb || (fromLocal.savedAt || 0) > (fromDb.savedAt || 0))) picked = fromLocal;
+
+  const loaded = { ...defaults(), ...(picked || {}) };
+  if (db && picked && picked === fromLocal) dbSave(db, loaded).catch(() => {});
+
+  try { navigator.storage?.persist?.(); } catch { /* optional */ }
+  return loaded;
+}
+
+let user = await initUser();
 
 let saveTimer;
 function saveNow() {
   clearTimeout(saveTimer);
+  user.savedAt = Date.now();
+
+  let localOk = true;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(user));
-  } catch (error) {
-    showStatus('Could not save data: ' + error.message);
+  } catch {
+    localOk = false;
   }
+
+  if (!db) {
+    if (!localOk) showStatus('Could not save data on this device.');
+    return Promise.resolve();
+  }
+  return dbSave(db, user).catch(error => {
+    if (!localOk) showStatus('Could not save data: ' + (error?.message || 'unknown error'));
+  });
 }
 function save() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(saveNow, 250);
 }
 addEventListener('pagehide', saveNow);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') saveNow();
+});
+
+/* Subtle toast */
+let toastTimer;
+function showToast(message, duration = 1600) {
+  const toast = $('toast');
+  toast.textContent = message;
+  toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove('show'), duration);
+}
+
+/* Auto-copy backup: runs inside the user's tap so the browser allows clipboard access.
+   The API key is left out of the automatic copy so it never sits in clipboard history. */
+let copyFailedOnce = false;
+function backupJson(includeKey) {
+  return JSON.stringify({ ...user, apiKey: includeKey ? user.apiKey : '' });
+}
+function legacyCopy(text) {
+  const area = document.createElement('textarea');
+  area.value = text;
+  area.setAttribute('readonly', '');
+  area.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+  document.body.append(area);
+  area.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch { ok = false; }
+  area.remove();
+  return ok;
+}
+function copyBackup() {
+  if (!user.autoCopy) return;
+  const text = backupJson(false);
+  const done = ok => {
+    if (ok) showToast('Backup copied');
+    else if (!copyFailedOnce) {
+      copyFailedOnce = true;
+      showToast('Couldn’t copy backup');
+    }
+  };
+  if (navigator.clipboard?.writeText) {
+    navigator.clipboard.writeText(text).then(() => done(true), () => done(legacyCopy(text)));
+  } else {
+    done(legacyCopy(text));
+  }
+}
+/* A user-made change: save it and copy the backup. */
+function commit() {
+  save();
+  copyBackup();
+}
 
 /* Bible book list */
 const bookNames = 'Genesis,Exodus,Leviticus,Numbers,Deuteronomy,Joshua,Judges,Ruth,1 Samuel,2 Samuel,1 Kings,2 Kings,1 Chronicles,2 Chronicles,Ezra,Nehemiah,Esther,Job,Psalms,Proverbs,Ecclesiastes,Song of Solomon,Isaiah,Jeremiah,Lamentations,Ezekiel,Daniel,Hosea,Joel,Amos,Obadiah,Jonah,Micah,Nahum,Habakkuk,Zephaniah,Haggai,Zechariah,Malachi,Matthew,Mark,Luke,John,Acts,Romans,1 Corinthians,2 Corinthians,Galatians,Ephesians,Philippians,Colossians,1 Thessalonians,2 Thessalonians,1 Timothy,2 Timothy,Titus,Philemon,Hebrews,James,1 Peter,2 Peter,1 John,2 John,3 John,Jude,Revelation'.split(',');
@@ -620,6 +862,7 @@ const shortNames = 'Gen Exo Lev Num Deu Jos Jdg Rut 1Sa 2Sa 1Ki 2Ki 1Ch 2Ch Ezr 
 const chapterCounts = '50 40 27 36 34 24 21 4 31 24 22 25 29 36 10 13 10 42 150 31 12 8 66 52 5 48 12 14 3 9 1 4 7 3 3 3 2 14 4 28 16 24 21 28 16 16 13 6 6 4 4 5 3 6 4 3 1 13 5 5 3 5 1 1 1 22'.split(' ').map(Number);
 const books = bookCodes.map((id, index) => ({ id, name: bookNames[index], short: shortNames[index], chapters: chapterCounts[index] }));
 const bookById = id => books.find(book => book.id === id);
+const bookIndex = id => books.findIndex(book => book.id === id);
 
 const abbreviations = {
   GEN:'Gen', EXO:'Exod', LEV:'Lev', NUM:'Num', DEU:'Deut', JOS:'Josh',
@@ -647,6 +890,35 @@ const fullRef = id => {
   const entry = bookById(book);
   return entry ? `${entry.name} ${chapter}${verse ? ':' + verse : ''}` : id;
 };
+
+/* Sorted verse list with connected verses merged: "Heb 2:7, Heb 4:11-12" */
+function formatVerseRanges(ids) {
+  const parsed = [...new Set(ids)]
+    .map(id => {
+      const [book, chapter, verse] = id.split('.');
+      return { book, chapter: Number(chapter), verse: Number(verse) };
+    })
+    .filter(item => bookById(item.book))
+    .sort((a, b) =>
+      bookIndex(a.book) - bookIndex(b.book) || a.chapter - b.chapter || a.verse - b.verse
+    );
+
+  const groups = [];
+  for (const item of parsed) {
+    const last = groups[groups.length - 1];
+    if (last && last.book === item.book && last.chapter === item.chapter && item.verse === last.end + 1) {
+      last.end = item.verse;
+    } else {
+      groups.push({ book: item.book, chapter: item.chapter, start: item.verse, end: item.verse });
+    }
+  }
+
+  return groups
+    .map(group =>
+      `${bookAbbr(bookById(group.book))} ${group.chapter}:${group.start}${group.end > group.start ? '-' + group.end : ''}`
+    )
+    .join(', ');
+}
 
 const aliases = {
   gen:'GEN', ex:'EXO', deut:'DEU', josh:'JOS', judges:'JDG',
@@ -676,7 +948,7 @@ function parseReference(value) {
   ];
 }
 
-/* Theme and font size */
+/* Theme, font size, auto-copy setting */
 function applyTheme(theme) {
   if (theme === 'system') document.documentElement.removeAttribute('data-theme');
   else document.documentElement.dataset.theme = theme;
@@ -687,12 +959,21 @@ applyTheme(user.theme);
 $('theme').onchange = () => {
   user.theme = $('theme').value;
   applyTheme(user.theme);
-  save();
+  commit();
 };
+
+$('autocopy').value = user.autoCopy ? 'on' : 'off';
+$('autocopy').onchange = () => {
+  user.autoCopy = $('autocopy').value === 'on';
+  save();
+  if (user.autoCopy) copyBackup();
+};
+
 function changeFontSize(delta) {
   user.fontSize = Math.max(14, Math.min(44, user.fontSize + delta));
   document.documentElement.style.setProperty('--fs', user.fontSize + 'px');
-  save();
+  if (delta) commit();
+  else save();
 }
 changeFontSize(0);
 $('font-down').onclick = () => changeFontSize(-2);
@@ -847,11 +1128,21 @@ function getPreviousChapter(id) {
 }
 const activeTab = () => user.tabs[user.active];
 
-function updateNavLabel(label) {
-  $('bl').textContent = label;
+/* Nav pill: Book | Chapter:Verse, plus tab dots */
+function refreshDots() {
   $('bd').textContent = user.tabs.length > 1
     ? user.tabs.map((_, index) => index === user.active ? '●' : '○').join(' ')
     : '';
+}
+function updateNavLabel(bookId, chapter, verse) {
+  const book = bookById(bookId);
+  if (!book) return;
+  $('bl-book').textContent = bookAbbr(book);
+  $('bl-ch').textContent = chapter || 1;
+  $('bl-v').textContent = verse || '';
+  $('bl-colon').hidden = !verse;
+  $('bl-v').hidden = !verse;
+  refreshDots();
 }
 
 function buildChapterSection(chapterId, verses) {
@@ -1011,7 +1302,7 @@ async function goTo(bookId, chapter = 1, verse = null, selectVerse = false) {
   observer.unobserve(bottomSentinel);
   observer.observe(bottomSentinel);
 
-  updateNavLabel(`${bookAbbr(bookById(bookId))} ${resolvedChapter}${resolvedVerse ? ':' + resolvedVerse : ''}`);
+  updateNavLabel(bookId, resolvedChapter, resolvedVerse);
 
   if (!translationId()) {
     showStatus('Add your API.Bible key in Settings to load Bible text.');
@@ -1052,7 +1343,7 @@ function monitorScroll() {
   if (element && activeTab()) {
     const [book, chapter, verse] = element.dataset.id.split('.');
     activeTab().cur = [book, Number(chapter), Number(verse)];
-    updateNavLabel(refLabel(element.dataset.id));
+    updateNavLabel(book, Number(chapter), Number(verse));
     save();
   }
 
@@ -1100,20 +1391,64 @@ document.addEventListener('click', event => {
   closeSheets();
 });
 
-/* Search picker */
+/* Search picker: books, chapters and verses can each be changed on their own. */
 let picker = { level: 'books' };
 
-function openSearch() {
+function openSearch(level = 'books') {
   showSheet('search');
   $('query').value = '';
-  picker = { level: 'books' };
+
+  const [book, chapter] = activeTab().cur;
+  if (level === 'verses') {
+    picker = { level: 'verses', book, chapter: chapter || 1, verses: null };
+    renderPicker();
+    loadPickerVerses();
+    return;
+  }
+  picker = { level, book, chapter: chapter || 1 };
   renderPicker();
+}
+
+function renderCrumb() {
+  const crumb = $('search-crumb');
+  crumb.replaceChildren();
+  const { book, chapter } = picker;
+
+  const add = (label, active, action) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'crumb' + (active ? ' on' : '');
+    button.textContent = label;
+    button.onclick = action;
+    crumb.append(button);
+  };
+
+  add(book ? bookById(book).name : 'Books', picker.level === 'books', () => {
+    picker = { level: 'books', book, chapter };
+    renderPicker();
+  });
+
+  if (book) {
+    add(chapter ? `Chapter ${chapter}` : 'Chapter', picker.level === 'chapters', () => {
+      picker = { level: 'chapters', book, chapter };
+      renderPicker();
+    });
+  }
+
+  if (book && chapter) {
+    add('Verse', picker.level === 'verses', () => {
+      picker = { level: 'verses', book, chapter, verses: null };
+      renderPicker();
+      loadPickerVerses();
+    });
+  }
 }
 
 function renderPicker() {
   const grid = $('search-grid');
   grid.replaceChildren();
   grid.style.setProperty('--cw', picker.level === 'books' ? '62px' : '52px');
+  renderCrumb();
 
   const selected = activeTab().cur;
   const query = $('query').value.trim().toLowerCase().replace(/[^a-z0-9 ]/g, '').replace(/ /g, '');
@@ -1129,8 +1464,6 @@ function renderPicker() {
   $('search-back').style.visibility = picker.level === 'books' ? 'hidden' : 'visible';
 
   if (picker.level === 'books') {
-    $('search-crumb').textContent = 'Books';
-
     for (const book of books) {
       const bookKey = book.name.toLowerCase().replace(/ /g, '');
       const abbrKey = bookAbbr(book).toLowerCase().replace(/ /g, '');
@@ -1166,7 +1499,6 @@ function renderPicker() {
   }
 
   if (picker.level === 'chapters') {
-    $('search-crumb').textContent = bookById(picker.book).name;
     for (let number = 1; number <= bookById(picker.book).chapters; number++) {
       const prefix = `${picker.book}.${number}.`;
       const bookmarked = Object.entries(user.marks).some(([id, mark]) =>
@@ -1182,7 +1514,6 @@ function renderPicker() {
     return;
   }
 
-  $('search-crumb').textContent = `${bookById(picker.book).name} ${picker.chapter}`;
   if (!picker.verses) {
     grid.textContent = translationId() ? 'Loading verses…' : 'Add your API.Bible key in Settings.';
     return;
@@ -1201,16 +1532,13 @@ function renderPicker() {
   }
 }
 
-async function pickChapter(bookId, chapter) {
-  picker = { level: 'verses', book: bookId, chapter, verses: null };
-  goTo(bookId, chapter);
-  renderPicker();
-
+async function loadPickerVerses() {
   if (!translationId()) return;
+  const { book, chapter } = picker;
 
   try {
-    const result = await getChapter(translationId(), `${bookId}.${chapter}`);
-    if (picker.book === bookId && picker.chapter === chapter) {
+    const result = await getChapter(translationId(), `${book}.${chapter}`);
+    if (picker.level === 'verses' && picker.book === book && picker.chapter === chapter) {
       picker.verses = result.verses.map(([id]) => id.split('.')[2]);
       renderPicker();
     }
@@ -1219,10 +1547,16 @@ async function pickChapter(bookId, chapter) {
   }
 }
 
+function pickChapter(bookId, chapter) {
+  picker = { level: 'verses', book: bookId, chapter, verses: null };
+  goTo(bookId, chapter);
+  renderPicker();
+  loadPickerVerses();
+}
+
 $('search-back').onclick = () => {
-  picker = picker.level === 'verses'
-    ? { level: 'chapters', book: picker.book }
-    : { level: 'books' };
+  if (picker.level === 'verses') picker = { level: 'chapters', book: picker.book, chapter: picker.chapter };
+  else picker = { level: 'books', book: picker.book, chapter: picker.chapter };
   renderPicker();
 };
 
@@ -1254,8 +1588,8 @@ function bookmarkEntries() {
   return Object.entries(user.marks)
     .filter(([, mark]) => isBM(mark))
     .sort(([a], [b]) => {
-      const ai = books.findIndex(book => book.id === a.split('.')[0]);
-      const bi = books.findIndex(book => book.id === b.split('.')[0]);
+      const ai = bookIndex(a.split('.')[0]);
+      const bi = bookIndex(b.split('.')[0]);
       return ai - bi || a.localeCompare(b, undefined, { numeric: true });
     });
 }
@@ -1305,7 +1639,7 @@ $('open-bookmarks').onclick = () => {
   $('bookmark-query').value = '';
   renderBookmarks();
 };
-$('bookmarks-back').onclick = openSearch;
+$('bookmarks-back').onclick = () => openSearch();
 $('bookmark-query').oninput = renderBookmarks;
 
 /* Verse selection, notes, highlights, bookmarks */
@@ -1319,7 +1653,7 @@ function showVerseActions() {
   $('s-verse').hidden = false;
 
   const ids = selectedIds();
-  $('v-ref').textContent = ids.length > 3 ? `${ids.length} selected verses` : ids.map(refLabel).join(', ');
+  $('v-ref').textContent = formatVerseRanges(ids);
 
   const existingNotes = user.notes.filter(note => ids.includes(note.verse));
   $('v-notes').replaceChildren();
@@ -1369,7 +1703,7 @@ function updateMarks(update) {
     else user.marks[id] = next;
     repaint(id);
   });
-  save();
+  commit();
   showVerseActions();
 }
 
@@ -1474,10 +1808,13 @@ function saveNote() {
 
   const note = editingNote;
   editingNote = null;
-  note.text = $('editor-text').value;
-  note.updated = Date.now();
 
   const index = user.notes.findIndex(item => item.id === note.id);
+  const previousText = index >= 0 ? (user.notes[index].text || '') : '';
+  note.text = $('editor-text').value;
+  const changed = note.text !== previousText;
+  if (changed) note.updated = Date.now();
+
   if (!note.text.trim()) {
     if (index >= 0) user.notes.splice(index, 1);
   } else {
@@ -1486,7 +1823,8 @@ function saveNote() {
     else user.notes.push(note);
   }
 
-  save();
+  if (changed) commit();
+  else save();
   refreshNotes();
 }
 
@@ -1495,9 +1833,11 @@ $('editor-close').onclick = () => {
   closeSheets();
 };
 $('delete-note').onclick = () => {
-  if (editingNote?.id) user.notes = user.notes.filter(note => note.id !== editingNote.id);
+  const hadNote = Boolean(editingNote?.id);
+  if (hadNote) user.notes = user.notes.filter(note => note.id !== editingNote.id);
   editingNote = null;
-  save();
+  if (hadNote) commit();
+  else save();
   closeSheets();
   refreshNotes();
 };
@@ -1755,16 +2095,41 @@ window.runTypingTests = () => {
   console.assert(sameChar("'", '’'), 'Curly apostrophe test failed');
   console.assert(sameChar('"', '“'), 'Curly quote test failed');
   console.assert(sameChar('-', '—'), 'Dash variant test failed');
+  console.assert(
+    formatVerseRanges(['HEB.4.12', 'HEB.2.7', 'HEB.4.11']) === 'Heb 2:7, Heb 4:11-12',
+    'Verse range test failed'
+  );
   console.log('Typing tests complete.');
 };
 
-/* Tab navigation: the bar follows your finger as you pull up, then springs back. */
+/* Nav pill gestures: tap a section to change it, swipe up for tabs, swipe sideways to switch tab.
+   The pill follows your finger as you pull up, then springs back. */
 let touchStart = null;
 const bref = $('bref');
 const resetBar = () => {
   bref.style.transition = '';
   bref.style.transform = '';
 };
+
+function openSearchAt(x) {
+  // Left section: book. Right section: left of the colon = chapter, right of it = verse.
+  if (x < $('seg-book').getBoundingClientRect().right) {
+    openSearch('books');
+    return;
+  }
+  if (!$('bl-v').hidden) {
+    const colon = $('bl-colon').getBoundingClientRect();
+    if (x >= colon.left + colon.width / 2) {
+      openSearch('verses');
+      return;
+    }
+  }
+  openSearch('chapters');
+}
+
+// Keyboard activation (Enter / Space) on the two sections.
+$('seg-book').onclick = event => { if (event.detail === 0) openSearch('books'); };
+$('seg-ref').onclick = event => { if (event.detail === 0) openSearch('chapters'); };
 
 bref.onpointerdown = event => {
   touchStart = { x: event.clientX, y: event.clientY };
@@ -1795,7 +2160,7 @@ bref.onpointerup = event => {
 
   if (-dy > 40 && -dy > Math.abs(dx)) openTabs();
   else if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) changeTab(user.active + (dx < 0 ? 1 : -1));
-  else if (Math.abs(dx) < 10 && Math.abs(dy) < 10) openSearch();
+  else if (Math.abs(dx) < 10 && Math.abs(dy) < 10) openSearchAt(event.clientX);
 };
 
 function changeTab(index) {
@@ -1814,7 +2179,7 @@ function closeTab(index) {
   user.active = Math.max(0, Math.min(user.active, user.tabs.length - 1));
   save();
   if (wasActive) goTo(...activeTab().cur);
-  else updateNavLabel($('bl').textContent);
+  else refreshDots();
   openTabs();
 }
 
@@ -1852,7 +2217,7 @@ $('new-tab').onclick = () => {
   user.tabs.push({ cur: [...activeTab().cur] });
   user.active = user.tabs.length - 1;
   save();
-  updateNavLabel($('bl').textContent);
+  refreshDots();
   openSearch();
 };
 
@@ -1867,6 +2232,14 @@ $('settings-nav').onclick = () => {
 };
 
 /* Settings, import/export, initialization */
+function changeTranslation(copy) {
+  user.translation = $('translation').value;
+  renderCopyright();
+  if (copy) commit();
+  else save();
+  if (activeTab()) goTo(...activeTab().cur);
+}
+
 $('load-translations').onclick = async () => {
   user.apiKey = $('api-key').value.trim();
   saveNow();
@@ -1875,18 +2248,13 @@ $('load-translations').onclick = async () => {
   try {
     await loadTranslations();
     $('api-message').textContent = 'Translations loaded.';
-    if ($('translation').value) $('translation').onchange();
+    if ($('translation').value) changeTranslation(false);
   } catch (error) {
     $('api-message').textContent = `Could not load translations: ${error.message}`;
   }
 };
 
-$('translation').onchange = () => {
-  user.translation = $('translation').value;
-  save();
-  renderCopyright();
-  if (activeTab()) goTo(...activeTab().cur);
-};
+$('translation').onchange = () => changeTranslation(true);
 
 $('export-data').onclick = () => {
   $('user-json').value = JSON.stringify(user, null, 2);
@@ -1894,12 +2262,13 @@ $('export-data').onclick = () => {
   $('backup-message').textContent = 'Copy and store this backup securely. It includes your API key.';
 };
 
-$('import-data').onclick = () => {
+$('import-data').onclick = async () => {
   try {
     const imported = JSON.parse($('user-json').value);
     if (imported.app !== 'scripture-studio') throw new Error('Not a Who is He backup.');
-    user = { ...defaults(), ...imported };
-    saveNow();
+    // Automatic backups leave the API key out, so keep the current key if the backup has none.
+    user = { ...defaults(), ...imported, apiKey: imported.apiKey || user.apiKey };
+    await saveNow();
     location.reload();
   } catch (error) {
     $('backup-message').textContent = error.message;
