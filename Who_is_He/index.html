@@ -430,6 +430,28 @@ svg.i {
   border-radius: 16px;
   line-height: 1.5;
 }
+#s-settings select {
+  min-height: 54px;
+  font-size: 16px;
+}
+
+#user-json {
+  flex: 1;
+  min-height: 180px;
+  resize: vertical;
+  border-radius: 16px;
+  line-height: 1.5;
+}
+
+@media (max-width: 600px) {
+  #s-settings {
+    height: min(820px, 85dvh, calc(100dvh - 32px - env(safe-area-inset-bottom, 0px)));
+  }
+
+  #user-json {
+    min-height: 28dvh;
+  }
+}
 .card {
   position: relative;
   min-height: 74px;
